@@ -1,0 +1,10 @@
+# The build context of imap-mail/Dockerfile (BuildKit reads this file instead of the root
+# .dockerignore): the root rules, plus tests/support for the smoke stage's sample mailbox.
+.git
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.env
+**/tests
+!imap-mail/tests/support

@@ -1,0 +1,8 @@
+# Only common/ and the server's folder are copied by a Dockerfile; keep local state out of the context.
+.git
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.env
+**/tests

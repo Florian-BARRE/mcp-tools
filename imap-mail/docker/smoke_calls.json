@@ -1,0 +1,33 @@
+{
+  "outbox_files": {"smoke/plan.txt": "from the outbox"},
+  "calls": [
+    {"tool": "list_folders", "arguments": {"with_counts": true},
+     "result_contains": "\"special\": \"drafts\""},
+    {"tool": "list_messages", "arguments": {"folder": "INBOX"},
+     "result_contains": "Sample report"},
+    {"tool": "search_messages", "arguments": {"folder": "INBOX", "subject": "sample"},
+     "result_contains": "\"total\": 1"},
+    {"tool": "get_message", "arguments": {"folder": "INBOX", "uid": "1"},
+     "result_contains": "\"next_offset\": null"},
+    {"tool": "list_attachments", "arguments": {"folder": "INBOX", "uid": "1"},
+     "result_contains": "notes.txt"},
+    {"tool": "list_flagged", "arguments": {"folder": "INBOX"},
+     "result_contains": "Sample report"},
+    {"tool": "save_attachments", "arguments": {"task": "smoke", "folder": "INBOX", "uid": "1"},
+     "result_contains": "\"status\": \"saved\""},
+    {"tool": "create_draft",
+     "arguments": {"task": "smoke", "to": ["Someone <someone@example.com>"],
+                   "subject": "Sample report", "body": "Here they are:\n\n- the notes\n- the plan",
+                   "attachments": ["drop/2026-11-20 - Sample report - uid1/notes.txt",
+                                   "outbox/plan.txt"],
+                   "attach_messages": [{"folder": "INBOX", "uid": "1"}],
+                   "reply_to_uid": "1"},
+     "result_contains": "\"saved\": true"},
+    {"tool": "create_folder", "arguments": {"name": "Clients"},
+     "result_contains": "\"created\": true"},
+    {"tool": "rename_folder", "arguments": {"folder": "Archive", "new_name": "Archive-2026"},
+     "result_contains": "\"renamed\": true"},
+    {"tool": "move_messages", "arguments": {"folder": "INBOX", "uids": ["1"], "to_folder": "Clients"},
+     "result_contains": "\"moved_to\": \"Clients\""}
+  ]
+}

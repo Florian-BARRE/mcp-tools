@@ -1,0 +1,33 @@
+# ====== Code Summary ======
+# Release of a server image on a project tag `<server>/vX.Y.Z` (no other trigger, no code pushed):
+#   image  checks the tag against the server's version, builds the image and pushes it to
+#          ghcr.io/<namespace>/mcp-tools-<server>:X.Y.Z
+# Runner: GitHub-hosted ubuntu-24.04.
+name: release
+
+on:
+  push:
+    tags: ["*/v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the image of the tag
+        run: uv run --no-project scripts/publish_image.py "${GITHUB_REF_NAME}" --registry "ghcr.io/${GITHUB_REPOSITORY_OWNER}"

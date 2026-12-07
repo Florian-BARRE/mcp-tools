@@ -1,0 +1,14 @@
+{
+  "calls": [
+    {"tool": "search", "arguments": {"query": "notes"},
+     "result_contains": "/Clients/ACME/notes.txt"},
+    {"tool": "list_folder", "arguments": {"path": "/Clients/ACME"},
+     "result_contains": "quote.pdf"},
+    {"tool": "get_metadata", "arguments": {"path": "/Clients/ACME/notes.txt"},
+     "result_contains": "content_hash"},
+    {"tool": "download",
+     "arguments": {"task": "smoke", "path": "/Clients/ACME/notes.txt", "dest": "acme/notes.txt"},
+     "result_contains": "acme/notes.txt"}
+  ],
+  "drop_files": {"smoke/acme/notes.txt": "hello from the fake Dropbox\n"}
+}

@@ -1,0 +1,125 @@
+# ====== Code Summary ======
+# Checks of a pull request to main, and of main after a merge (no push of code, no image published):
+#   changes     the projects to check: those the change touches, all of them when common/, scripts/
+#               or .github/ change, all of them on main
+#   project     per project: uv lock --check, sync, ruff format + check, pytest (scripts/check_project.py)
+#   server      per server: install from an archive of the commit (scripts/check_install.py), build the
+#               image and smoke-test the container (scripts/check_image.py)
+#   repository  ruff on scripts/ and tests/, then the repository guards and the scripts' tests
+#   ci-ok       the one required check: green when every job above passed or had nothing to do
+# Runner: GitHub-hosted ubuntu-24.04.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels its checks still in progress.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.10"
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      projects: ${{ steps.list.outputs.projects }}
+      servers: ${{ steps.list.outputs.servers }}
+    steps:
+      - name: Check out (full history, for the diff with the base)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: List the projects to check
+        id: list
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: scripts/ci_changes.sh "${BASE}" "${HEAD}" >> "${GITHUB_OUTPUT}"
+
+  project:
+    needs: changes
+    if: needs.changes.outputs.projects != '[]'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.changes.outputs.projects) }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      # The matrix value reaches the shell as an environment variable, quoted, never as script text
+      # (scripts/changed_projects.py has checked every name before it entered the matrix).
+      - name: Lock, format, lint and test the project
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: uv run --no-project scripts/check_project.py "${PROJECT}"
+
+  server:
+    needs: changes
+    if: needs.changes.outputs.servers != '[]'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        server: ${{ fromJSON(needs.changes.outputs.servers) }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Install the server from an archive of this commit
+        env:
+          SERVER: ${{ matrix.server }}
+        run: uv run --no-project scripts/check_install.py "${SERVER}" --ref HEAD
+      - name: Build and smoke-test the image of the server
+        env:
+          SERVER: ${{ matrix.server }}
+        run: uv run --no-project scripts/check_image.py "${SERVER}"
+
+  repository:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Format and lint the scripts and the repository tests
+        run: |
+          uv run --no-project --with ruff==0.17.6 ruff format --check scripts tests
+          uv run --no-project --with ruff==0.17.6 ruff check scripts tests
+      - name: Run the repository guards and the scripts' tests
+        run: uv run --no-project --with pytest==9.2.0 pytest tests -q
+
+  ci-ok:
+    needs: [changes, project, server, repository]
+    # Always runs, so branch protection needs this one check whatever the change touched.
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Fail when a job failed or was cancelled (skipped means nothing to check)
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - name: Every job passed or had nothing to do
+        run: echo "ok"

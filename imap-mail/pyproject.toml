@@ -1,0 +1,57 @@
+[project]
+name = "imap-mail"
+version = "0.2.0"
+description = "MCP server of one IMAP mailbox: reading, search, sorting, attachments and laid-out drafts with a signature (no send, no delete)"
+readme = "README.md"
+requires-python = ">=3.15,<3.16"
+dependencies = [
+    "mcp-server-base",
+    "mcp>=2.3,<3",
+    "configplusplus>=0.4,<1",
+    "loggerplusplus>=1.2,<2",
+    "imap-tools>=1.16,<2",
+    "tnefparse>=1.4,<2",
+]
+
+[project.scripts]
+imap-mail = "imap_mail.entrypoint:main"
+
+[tool.uv.sources]
+mcp-server-base = { path = "../common", editable = true }
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "pytest>=8.3",
+    "ruff>=0.12",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/imap_mail"]
+
+[tool.ruff]
+target-version = "py315"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "N", "ANN"]
+ignore = [
+    "ANN401",  # Any is allowed where documented (ASGI apps)
+    "N801",    # RUNTIME_CONFIG is upper-case by convention
+    "UP042",   # enums are `class X(str, Enum)` by convention
+    "UP046",   # generic bases use `Generic[TypeVar]` by convention
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+"tests/**" = ["ANN"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Test files may share a name in different folders; shared test code is imported from tests/support.
+addopts = "--import-mode=importlib"
+pythonpath = ["tests"]

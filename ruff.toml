@@ -1,0 +1,14 @@
+# Ruff for the repository scripts and tests (each project has its own settings in its pyproject.toml).
+target-version = "py315"
+line-length = 100
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "N", "ANN"]
+ignore = [
+    "ANN401",  # Any is allowed where documented
+    "UP042",   # enums are `class X(str, Enum)` by convention
+]
+
+[lint.per-file-ignores]
+"__init__.py" = ["F401"]
+"tests/**" = ["ANN"]

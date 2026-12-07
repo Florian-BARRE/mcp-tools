@@ -1,0 +1,10 @@
+{
+  "outbox_files": {"smoke/in.txt": "from the outbox"},
+  "calls": [
+    {"tool": "write_note", "arguments": {"task": "smoke", "name": "hello.txt", "text": "hi there"},
+     "result_contains": "notes/hello.txt"},
+    {"tool": "read_note", "arguments": {"task": "smoke", "path": "in.txt"},
+     "result_contains": "from the outbox"}
+  ],
+  "drop_files": {"smoke/notes/hello.txt": "hi there"}
+}

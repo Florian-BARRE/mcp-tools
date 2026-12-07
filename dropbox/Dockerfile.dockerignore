@@ -1,0 +1,10 @@
+# The build context of dropbox/Dockerfile (replaces the repository's .dockerignore for this
+# build): the repository's rules, plus the tests' support code that only the smoke stage copies.
+.git
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.env
+**/tests
+!dropbox/tests/support
