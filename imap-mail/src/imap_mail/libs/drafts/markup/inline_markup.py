@@ -13,13 +13,16 @@ from dataclasses import dataclass
 from typing import Final
 
 # ====== Constants ======
-# An escaped sign (only the ones this markup reads: a Windows path keeps its backslashes), then a
-# code span.
-_ASIDE: Final[re.Pattern[str]] = re.compile(r"\\([*~`\[\]#|])|`([^`\n]+)`")
+# An address, with the pairs of parentheses some hold (Wikipedia); bounded, so that a line full of
+# brackets is not rescanned to its end from each of them.
+_URL: Final[str] = r"(?:https?://|mailto:)(?:[^\s()<>\x00]|\([^\s()<>\x00]{0,200}\)){1,4000}"
+# What is set aside, whichever starts first: an escaped sign (only the ones this markup reads: a
+# Windows path keeps its backslashes), a code span, a [link](address) or an <address>.
+_ASIDE: Final[re.Pattern[str]] = re.compile(
+    r"\\(?P<escaped>[*~`\[\]#|])|`(?P<code>[^`\n]+)`"
+    rf"|!?\[(?P<label>[^\]\n]{{0,300}})\]\((?P<url>{_URL})\)|<(?P<auto>{_URL})>"
+)
 _PLACEHOLDER: Final[re.Pattern[str]] = re.compile("\x00(\\d+)\x00")
-# Bounded, so that a line full of brackets is not rescanned to its end from each of them.
-_URL: Final[str] = r"(?:https?://|mailto:)[^\s()<>\x00]{1,4000}"
-_LINK: Final[re.Pattern[str]] = re.compile(rf"!?\[([^\]\n]{{0,300}})\]\(({_URL})\)|<({_URL})>")
 _BOLD: Final[re.Pattern[str]] = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*")
 _ITALIC: Final[re.Pattern[str]] = re.compile(r"(?<![*\w])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![*\w])")
 _STRUCK: Final[re.Pattern[str]] = re.compile(r"~~(?=\S)(.+?)(?<=\S)~~")
@@ -66,27 +69,32 @@ class InlineMarkup:
         )
 
     @classmethod
-    def _set_aside(cls, line: str) -> tuple[str, list[_Aside]]:
+    def _link(cls, label: str, url: str) -> _Aside:
+        """A link; its label takes the other marks, never another link."""
+        href = html.escape(url, quote=True)
+        inner, kept = cls._set_aside(label, links=False)
+        shown = cls._restore(cls._marked_html(inner), kept, True) if label else href
+        said = cls._restore(cls._marked_text(inner), kept, False)
+        anchor = f'<a href="{href}" style="{_LINK_STYLE}">{shown}</a>'
+        return _Aside(anchor, f"{said} ({url})" if said else url)
+
+    @classmethod
+    def _set_aside(cls, line: str, links: bool = True) -> tuple[str, list[_Aside]]:
         """The line with its escapes, code spans and links replaced, and what each replaced."""
         kept: list[_Aside] = []
 
-        def literal(found: re.Match[str]) -> str:
-            escaped, code = found.group(1), found.group(2)
-            if code is None:
+        def aside(found: re.Match[str]) -> str:
+            escaped, code = found["escaped"], found["code"]
+            if escaped is not None:
                 return cls._keep(kept, _Aside(html.escape(escaped), escaped))
-            span = f'<span style="{_CODE_STYLE}">{html.escape(code)}</span>'
-            return cls._keep(kept, _Aside(span, code))
+            if code is not None:
+                span = f'<span style="{_CODE_STYLE}">{html.escape(code)}</span>'
+                return cls._keep(kept, _Aside(span, code))
+            if not links:
+                return found[0]
+            return cls._keep(kept, cls._link(found["label"] or "", found["url"] or found["auto"]))
 
-        def link(found: re.Match[str]) -> str:
-            label, url = found.group(1), found.group(2) or found.group(3)
-            href = html.escape(url, quote=True)
-            shown = cls._restore(cls._marked_html(label), kept, True) if label else href
-            said = cls._restore(cls._marked_text(label), kept, False) if label else ""
-            anchor = f'<a href="{href}" style="{_LINK_STYLE}">{shown}</a>'
-            return cls._keep(kept, _Aside(anchor, f"{said} ({url})" if said else url))
-
-        line = _ASIDE.sub(literal, line.replace("\x00", ""))
-        return _LINK.sub(link, line), kept
+        return _ASIDE.sub(aside, line.replace("\x00", "")), kept
 
     # =======================
     #   Public Methods

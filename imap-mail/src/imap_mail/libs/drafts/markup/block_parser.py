@@ -43,7 +43,8 @@ class BlockParser:
             cells = cells[1:]
         if len(cells) > 1 and not cells[-1]:
             cells = cells[:-1]
-        return [cell.strip() for cell in cells]
+        # An escaped pipe is a pipe of the cell, in a code span too.
+        return [cell.strip().replace("\\|", "|") for cell in cells]
 
     @staticmethod
     def _align(separator: str) -> str:
@@ -74,30 +75,36 @@ class BlockParser:
             return None
         rows: list[list[str]] = []
         end = start + 2
-        while end < len(lines) and self._is_row(lines[end]):
+        while end < len(lines) and self._is_row(lines[end], len(header)):
             rows.append(self._cells(lines[end]))
             end += 1
         return TableBlock(header, [self._align(cell) for cell in separators], rows), end
 
-    def _is_row(self, line: str) -> bool:
+    def _is_row(self, line: str, columns: int) -> bool:
         """A line with a pipe that starts no other block and is not too wide."""
         if not _PIPE.search(line):
             return False
-        if any(other.match(line) for other in (_QUOTE, _HEADING, _FENCE, _ITEM)):
+        if any(other.match(line) for other in (_QUOTE, _HEADING, _FENCE)):
             return False
-        return len(self._cells(line)) <= _MAX_COLUMNS
+        width = len(self._cells(line))
+        # A dash starting the first cell of a full row is its content, not a bullet.
+        if _ITEM.match(line):
+            return width == columns > 1
+        return width <= _MAX_COLUMNS
 
     @staticmethod
-    def _closes(line: str, fence: str) -> bool:
-        """A closing fence is alone on its line."""
+    def _closes(line: str, fence: str, indent: int) -> bool:
+        """A closing fence is alone on its line, at most three spaces deeper than the opening."""
         bare = line.strip()
-        return bare.startswith(fence) and not bare.strip(fence[0])
+        deeper = len(line) - len(line.lstrip()) - indent
+        return deeper <= 3 and bare.startswith(fence) and not bare.strip(fence[0])
 
     @classmethod
     def _code(cls, lines: list[str], start: int, fence: str) -> tuple[CodeBlock, int]:
         """The code block opened at `start`; one never closed runs to the end."""
         end = start + 1
-        while end < len(lines) and not cls._closes(lines[end], fence):
+        indent = len(lines[start]) - len(lines[start].lstrip())
+        while end < len(lines) and not cls._closes(lines[end], fence, indent):
             end += 1
         return CodeBlock(lines[start + 1 : end]), end + 1
 

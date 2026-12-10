@@ -81,7 +81,8 @@ def test_nothing_applies_inside_an_address_and_no_link_holds_another():
     body = RENDER.render("[a](https://example.com/`v`) [<https://x.example>](https://example.org)")
     assert 'href="https://example.com/<' not in body.html
     assert body.html.count("<a ") == body.html.count("</a>")
-    assert body.html.count("<a ") == 1 and 'href="https://example.org"' in body.html
+    assert body.html.count("<a ") == 2 and 'href="https://example.org"' in body.html
+    assert 'href="https://x.example"' not in body.html
     stars = RENDER.render("[b](https://example.com/*a*)")
     assert 'href="https://example.com/*a*"' in stars.html and "<em>" not in stars.html
 
@@ -116,3 +117,25 @@ def test_pasted_plain_text_keeps_its_signs():
     assert RENDER.render(body).text == (
         "+ 33 1 23\n___\n> > prior\n\nC:\\work\\_old \\\\server\\share"
     )
+
+
+def test_an_address_keeps_its_parentheses_and_backticks():
+    url = "https://en.wikipedia.org/wiki/Mercury_(planet)"
+    body = RENDER.render(
+        f"[Mercury]({url}) [Report](https://example.com/`v`) `[a](https://x.example)`"
+    )
+    assert f'href="{url}"' in body.html and 'href="https://example.com/`v`"' in body.html
+    assert body.html.count("<a ") == 2
+    assert body.text == (f"Mercury ({url}) Report (https://example.com/`v`) [a](https://x.example)")
+
+
+def test_an_indented_fence_inside_code_is_content():
+    body = RENDER.render("```markdown\n    ```\n    example\n    ```\n```\nThanks")
+    assert body.text == "    ```\n    example\n    ```\nThanks"
+
+
+def test_a_dash_cell_and_an_escaped_pipe_stay_in_the_table():
+    body = RENDER.render("Amount | Status\n--- | ---\n- | Pending\n10 | Paid")
+    assert body.html.count("<tr>") == 3 and "<ul" not in body.html
+    command = RENDER.render("| Command |\n|---|\n| `cat file \\| sort` |")
+    assert command.text == "Command\ncat file | sort" and "\\" not in command.html
