@@ -19,7 +19,9 @@ from .text_blocks import CodeBlock, Heading, Paragraph, Quote, Rule
 _FENCE: Final[re.Pattern[str]] = re.compile(r"^\s*(`{3,}|~{3,})[^`]*$")
 _HEADING: Final[re.Pattern[str]] = re.compile(r"^\s{0,3}(#{1,6})\s+(.*)$")
 _RULE: Final[re.Pattern[str]] = re.compile(r"^\s{0,3}([-*])(?:\s*\1){2,}\s*$")
-_ITEM: Final[re.Pattern[str]] = re.compile(r"^(\s*)(?:[-*]|\+(?!\s*\d[\d .()-]{5,})|(\d{1,3})[.)])\s+(.*)$")
+_ITEM: Final[re.Pattern[str]] = re.compile(
+    r"^(\s*)(?:[-*]|\+(?!\s*\d[\d .()-]{5,})|(\d{1,3})[.)])\s+(.*)$"
+)
 _QUOTE: Final[re.Pattern[str]] = re.compile(r"^\s*>\s?(.*)$")
 _SEPARATOR: Final[re.Pattern[str]] = re.compile(r":?-+:?")
 _PIPE: Final[re.Pattern[str]] = re.compile(r"(?<!\\)\|")
