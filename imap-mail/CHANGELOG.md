@@ -2,6 +2,12 @@
 
 Released as tags `imap-mail/vX.Y.Z`.
 
+## 0.3.0
+
+- Drafts: `body` is Markdown. Titles, tables, sub-lists, code, rules and struck text are now formatted
+  (Outlook-safe inline styles) instead of reaching the mail as raw signs; a list item may continue on
+  indented lines; a numbered list keeps its first number. `*`, `+` and `-` all start a bullet.
+
 ## 0.2.0
 
 - One server for the whole mailbox: new reading tools (`list_folders`, `folder_status`, `list_messages`,

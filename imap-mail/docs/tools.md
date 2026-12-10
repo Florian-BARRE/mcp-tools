@@ -106,9 +106,16 @@ Appends one draft (flags `\Draft \Seen`) to the drafts folder (`IMAP_MAIL_DRAFTS
 folder with the `\Drafts` flag, else `Drafts`); nothing is sent. No tool changes or deletes a draft: to
 correct one, create the corrected draft.
 
-- **body** (required) is plain text with a light markup: a blank line between paragraphs, `- ` bullets,
-  `1. ` numbered items, `**bold**`, `*italic*`, `[text](https://…)`, `> ` quoted lines. It gives both the
-  HTML part (every text escaped) and the text part. HTML written in `body` stays text.
+- **body** (required) is Markdown, turned into the mail's formatting. It gives both the HTML part (every
+  text escaped) and the text part, neither showing the Markdown signs of what it formats:
+  - blocks: `# ` title and `## ` subtitle (`###` and deeper are bold lines), paragraphs separated by a
+    blank line, `- ` bullets and `1. ` numbered items with sub-lists by indentation (a numbered list keeps
+    its first number), tables (a header line, a `|---|` line that may set the alignment, then the rows; at
+    most 20 columns; `<br>` breaks a line inside a cell), `> ` quoted lines, ``` code blocks, `---` rules;
+  - inside a line: `**bold**`, `*italic*`, `~~struck~~`, `` `code` ``, `[text](https://…)`, `\*` for a
+    literal sign. An image `![text](https://…)` is shown as a link: nothing remote is loaded.
+
+  HTML written in `body` stays text.
 - **html_body** (optional) replaces the rendered body in the HTML part only. It is parsed as a browser
   does (attribute values decoded) and checked against allowlists, then rebuilt from what was accepted:
   - tags: `a`, `b`, `blockquote`, `br`, `caption`, `code`, `div`, `em`, `font`, `h1`–`h6`, `hr`, `i`,

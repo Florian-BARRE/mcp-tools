@@ -1,6 +1,6 @@
 # ====== Code Summary ======
 # DraftRenderer: turns a draft's content into its two bodies and the images its HTML shows: the
-# light markup rendered (or the client's checked html_body in the HTML part), the signature, the
+# Markdown of its body rendered (or the client's checked html_body in the HTML part), the signature, the
 # quoted original, laid out by DraftLayout, every cid: rewritten to a fresh Content-ID. The checks
 # that need no mailbox (HTML refusal list, cid: references) run in `prepare`, before any
 # connection; `finish` adds what the mailbox gave (the original quoted).
@@ -45,7 +45,7 @@ class DraftRenderer:
     """Render the bodies of drafts for one mailbox.
 
     Args:
-        markup (LightMarkupRenderer): Renders the light markup.
+        markup (LightMarkupRenderer): Renders the Markdown body.
         layout (DraftLayout): Lays the pieces out.
         quoter (ReplyQuote): Quotes an original.
         signature (Signature | None): The mailbox's signature, when it has one.

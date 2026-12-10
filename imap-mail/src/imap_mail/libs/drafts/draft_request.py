@@ -19,7 +19,7 @@ class DraftRequest:
     Attributes:
         to (list[str]): Recipients.
         subject (str): The subject.
-        body (str): The body in light markup (always: it also gives the text alternative).
+        body (str): The body in Markdown (always: it also gives the text alternative).
         cc (list[str]): Copy recipients.
         bcc (list[str]): Hidden copy recipients.
         html_body (str | None): An HTML fragment replacing the rendered body in the HTML part.

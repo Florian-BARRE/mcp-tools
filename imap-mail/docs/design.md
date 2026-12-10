@@ -77,8 +77,8 @@ smoke image.
 
 ## 5. Drafts
 
-- **Body**: plain text with a closed light markup (a blank line between paragraphs, `- ` bullets, `1. `
-  numbered items, `**bold**`, `*italic*`, `[text](https://…)`, `> ` quoted lines), rendered **twice from
+- **Body**: Markdown, the form a language model writes by itself, limited to what a mail shows (titles,
+  paragraphs, lists and sub-lists, tables, quotes, code, rules, inline marks), rendered **twice from
   the same parse**: an HTML fragment (every text escaped, links only `https:`, `http:`, `mailto:`) and a
   clean text. `html_body`, optional, replaces the HTML fragment only: it is tokenized with the standard
   library's HTML parser (attribute values decoded as a browser does), checked against allowlists of
@@ -109,7 +109,7 @@ smoke image.
    example).
 2. **Reply quote and `Re: ` by default**, both can be left out per draft.
 3. **Every draft is HTML plus text**: no text-only drafts.
-4. **One dependency for IMAP**: imap-tools, direct; no other new package (the light markup is a small
+4. **One dependency for IMAP**: imap-tools, direct; no other new package (the Markdown rendering is a small
    renderer of its own, no Markdown library).
 5. **Tool names are stable**: the 0.1.0 tools keep their names and contracts, the new ones take the
    usual names of mail MCP servers.
