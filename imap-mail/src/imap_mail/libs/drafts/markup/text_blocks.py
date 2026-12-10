@@ -69,7 +69,7 @@ class Quote(MarkupBlock):
         joined = "<br>".join(InlineMarkup.html(line) for line in self.lines)
         return (
             f"{_BOX_TABLE}"
-            f'<td style="border-left:3px solid #cccccc;padding:0 0 0 12px;color:#555555;">'
+            f'<td style="border-left:3px solid #cccccc;padding:0 0 0 12px;">'
             f"{joined}{_BOX_END}"
         )
 
@@ -90,7 +90,7 @@ class CodeBlock(MarkupBlock):
         return (
             f"{_BOX_TABLE}"
             f"<td style=\"font-family:Consolas,'Courier New',monospace;"
-            f"font-size:{style.font_size_px - 1}px;background-color:#f2f2f2;"
+            f"font-size:{style.font_size_px - 1}px;border-left:3px solid #cccccc;"
             f'padding:8px 12px;">{joined}{_BOX_END}'
         )
 

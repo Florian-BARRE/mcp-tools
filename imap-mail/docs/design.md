@@ -88,7 +88,8 @@ smoke image.
 - **Layout**: a built-in table template with inline styles only, safe for Outlook desktop (Word engine):
   no `<style>`, no flex or grid, explicit widths, sizes in px with `mso-line-height-rule:exactly`, quotes
   as one-cell bordered tables, images by `cid:` with width and height. Font, size, colour and width are
-  settings (Arial 14 px, `#222222`, 680 px by default). Every draft is `multipart/alternative`: text
+  settings (Arial 14 px, no forced colour or
+  background, at most 680 px by default). Every draft is `multipart/alternative`: text
   first, HTML second.
 - **Signature**: one per mailbox, read once at startup from `IMAP_MAIL_SIGNATURE_DIR` (`signature.html`,
   optional `signature.txt`, its images), checked like an `html_body`; added before the reply quote, on

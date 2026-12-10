@@ -1,7 +1,7 @@
 # ====== Code Summary ======
 # LayoutSettings: the look of every draft (font, size, text colour, width), set per deployment,
-# defaulting to Arial 14 px, #222222, 680 px; LayoutSettingsReader checks each value against a
-# closed form, so nothing set here can break out of the inline style.
+# defaulting to Arial 14 px, the reader's own text colour, 680 px; LayoutSettingsReader checks
+# each value against a closed form, so nothing set here can break out of the inline style.
 
 # ====== Standard Library Imports ======
 from __future__ import annotations
@@ -18,12 +18,13 @@ from mcp_server_base import SettingsChecker
 LAYOUT_PREFIX: Final[str] = "IMAP_MAIL_LAYOUT_"
 DEFAULT_FONT: Final[str] = "Arial, Helvetica, sans-serif"
 DEFAULT_FONT_SIZE_PX: Final[int] = 14
-DEFAULT_TEXT_COLOR: Final[str] = "#222222"
+# No colour: the reading client picks it, so that a dark theme stays readable.
+DEFAULT_TEXT_COLOR: Final[str] = ""
 DEFAULT_MAX_WIDTH_PX: Final[int] = 680
 FONT_SIZE_RANGE: Final[tuple[int, int]] = (10, 24)
 MAX_WIDTH_RANGE: Final[tuple[int, int]] = (400, 1200)
 _FONT: Final[re.Pattern[str]] = re.compile(r"[A-Za-z0-9 ,'-]{1,100}")
-_COLOR: Final[re.Pattern[str]] = re.compile(r"#[0-9A-Fa-f]{6}")
+_COLOR: Final[re.Pattern[str]] = re.compile(r"(?:#[0-9A-Fa-f]{6})?")
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,7 @@ class LayoutSettings:
     Attributes:
         font_family (str): The CSS font list.
         font_size_px (int): The text size.
-        text_color (str): `#rrggbb`.
+        text_color (str): `#rrggbb`, or empty for the reading client's own.
         max_width_px (int): The widest the text block gets.
     """
 

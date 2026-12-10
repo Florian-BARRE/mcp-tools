@@ -27,8 +27,8 @@ _PLACEHOLDER: Final[re.Pattern[str]] = re.compile("\x00(\\d+)\x00")
 _BOLD: Final[re.Pattern[str]] = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*")
 _ITALIC: Final[re.Pattern[str]] = re.compile(r"(?<![*\w])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![*\w])")
 _STRUCK: Final[re.Pattern[str]] = re.compile(r"~~(?=\S)(.+?)(?<=\S)~~")
-_LINK_STYLE: Final[str] = "color:#1a5fb4;text-decoration:underline;"
-_CODE_STYLE: Final[str] = "font-family:Consolas,'Courier New',monospace;background-color:#f2f2f2;"
+_LINK_STYLE: Final[str] = "text-decoration:underline;"
+_CODE_STYLE: Final[str] = "font-family:Consolas,'Courier New',monospace;"
 
 
 @dataclass(frozen=True)

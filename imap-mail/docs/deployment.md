@@ -43,7 +43,7 @@ path under `/example/` and the host port `18000` are example values: use the dep
 
 ```yaml
 x-imap-mail: &imap-mail
-  image: ghcr.io/<owner>/mcp-tools-imap-mail:0.3.0
+  image: ghcr.io/<owner>/mcp-tools-imap-mail:0.3.1
   user: "10001:<task folders gid>"
   read_only: true
   tmpfs: [/tmp]
