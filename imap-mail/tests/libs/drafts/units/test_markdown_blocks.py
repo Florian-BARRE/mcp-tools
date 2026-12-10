@@ -156,6 +156,7 @@ def test_a_dash_cell_and_an_escaped_pipe_stay_in_the_table():
 def test_a_short_row_with_a_dash_a_plus_bullet_and_bold_across_a_cell_break():
     table = RENDER.render("A | B | C\n--|--|--\n- | En attente\nF | P | OK")
     assert table.html.count("<tr>") == 3 and "<ul" not in table.html
-    assert RENDER.render("+ un\n+ deux").html.count("<li>") == 2
+    assert RENDER.render("+ un\n+ 10 postes").html.count("<li>") == 2
+    assert "<li>" not in RENDER.render("+ 33 6 12 34 56 78").html
     cell = RENDER.render("| Agences |\n|---|\n| **Paris<br>Lyon** |")
     assert "<strong>Paris<br>Lyon</strong>" in cell.html and cell.text == "Agences\nParis Lyon"
