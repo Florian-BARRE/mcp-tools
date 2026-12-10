@@ -152,7 +152,7 @@ class ImapMailProgram(ServerProgram, LoggerClass):
             max_width_px=layout.max_width_px,
         )
         renderer = DraftRenderer(
-            LightMarkupRenderer(), DraftLayout(style), ReplyQuote(), self._signature
+            LightMarkupRenderer(style), DraftLayout(style), ReplyQuote(), self._signature
         )
         account = settings.account
         writer = DraftWriter(

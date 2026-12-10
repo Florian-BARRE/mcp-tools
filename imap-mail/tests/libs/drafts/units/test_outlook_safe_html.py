@@ -26,9 +26,14 @@ from support.drafts import DraftKit
 
 SAFE_TAGS = {
     "html", "head", "meta", "body", "table", "tr", "td", "p", "br", "ul", "ol", "li",
-    "strong", "em", "b", "i", "a", "img", "span",
+    "strong", "em", "b", "i", "a", "img", "span", "th", "s",
 }  # fmt: skip
-BODY = "Bonjour,\n\nVoici :\n- **un**\n- *deux*\n\n1. trois\n\n> cité\n[lien](https://example.com)"
+BODY = (
+    "# Titre\n\n## Sous-titre\n\nBonjour,\n\nVoici :\n"
+    "- **un**\n   - sous `code`\n- *deux* ~~non~~\n\n"
+    "3. trois\n\n> cité\n[lien](https://example.com)\n\n| a | b |\n|---|--:|\n| 1 | 2 |\n\n---\n\n"
+    "```\nx = 1\n```"
+)
 
 
 class _Tags(HTMLParser):
@@ -74,7 +79,7 @@ def test_the_rendered_html_stays_in_the_outlook_safe_subset():
             assert attributes.get("width") and attributes.get("height")
     outer = next(attributes for tag, attributes in tags if tag == "table")
     assert outer["width"] == "680" and "width:680px" in outer["style"]
-    cells = [attributes for tag, attributes in tags if tag == "td"]
+    cells = [attributes for tag, attributes in tags if tag in ("td", "th")]
     assert all("font-family:" in cell["style"] or "border-left" in cell["style"] for cell in cells)
     assert "mso-line-height-rule:exactly" in html
 
