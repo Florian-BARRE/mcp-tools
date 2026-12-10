@@ -40,7 +40,7 @@ class TableBlock(MarkupBlock):
         rendered = []
         for column, cell in enumerate(padded):
             align = self.aligns[column] if column < len(self.aligns) else "left"
-            extra = "background-color:#f2f2f2;font-weight:bold;" if tag == "th" else ""
+            extra = "font-weight:bold;" if tag == "th" else ""
             content = InlineMarkup.html(cell, breaks=True)
             rendered.append(
                 f'<{tag} align="{align}" style="{style.cell_style()}{_CELL_STYLE}'

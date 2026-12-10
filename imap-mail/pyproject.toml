@@ -1,6 +1,6 @@
 [project]
 name = "imap-mail"
-version = "0.3.0"
+version = "0.3.1"
 description = "MCP server of one IMAP mailbox: reading, search, sorting, attachments and laid-out drafts with a signature (no send, no delete)"
 readme = "README.md"
 requires-python = ">=3.15,<3.16"

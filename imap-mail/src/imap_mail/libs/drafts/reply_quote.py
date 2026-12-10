@@ -22,7 +22,7 @@ _CUT: Final[str] = "[…]"
 _QUOTE_OPEN: Final[str] = (
     '<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
     'style="border-collapse:collapse;"><tr>'
-    '<td style="border-left:3px solid #cccccc;padding:0 0 0 12px;color:#555555;">'
+    '<td style="border-left:3px solid #cccccc;padding:0 0 0 12px;">'
 )
 _QUOTE_CLOSE: Final[str] = "</td></tr></table>"
 

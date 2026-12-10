@@ -50,7 +50,7 @@ before LOGIN), a timeout on every operation. Any failure (unreachable, TLS, time
 |---|---|---|
 | `LAYOUT_FONT` | font stack: letters, digits, spaces, commas, quotes, dashes | `Arial, Helvetica, sans-serif` |
 | `LAYOUT_FONT_SIZE_PX` | text size, 10 to 24 | 14 |
-| `LAYOUT_TEXT_COLOR` | text colour, `#rrggbb` | `#222222` |
+| `LAYOUT_TEXT_COLOR` | text colour, `#rrggbb`; empty: the reading client's own (follows a dark theme) | empty |
 | `LAYOUT_MAX_WIDTH_PX` | width of the layout table, 400 to 1200 | 680 |
 | `SIGNATURE_DIR` | the folder of the mailbox's signature (below) | none: no signature |
 
@@ -68,7 +68,7 @@ A neutral example:
 
 ```html
 <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
-  <tr><td style="font-family:Arial, Helvetica, sans-serif;font-size:14px;color:#222222;">
+  <tr><td style="font-family:Arial, Helvetica, sans-serif;font-size:14px;">
     <b>Prénom Nom</b><br>Exemple SAS<br>
     <img src="cid:logo.png" width="120" height="40" alt="Exemple SAS">
   </td></tr>

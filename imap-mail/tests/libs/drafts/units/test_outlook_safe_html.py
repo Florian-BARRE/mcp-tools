@@ -78,7 +78,7 @@ def test_the_rendered_html_stays_in_the_outlook_safe_subset():
             assert attributes["src"].startswith("cid:")
             assert attributes.get("width") and attributes.get("height")
     outer = next(attributes for tag, attributes in tags if tag == "table")
-    assert outer["width"] == "680" and "width:680px" in outer["style"]
+    assert outer["width"] == "100%" and "max-width:680px" in outer["style"]
     cells = [attributes for tag, attributes in tags if tag in ("td", "th")]
     assert all("font-family:" in cell["style"] or "border-left" in cell["style"] for cell in cells)
     assert "mso-line-height-rule:exactly" in html
@@ -91,3 +91,9 @@ def test_the_cid_rewrite_keeps_the_image_sizes():
         '<img src="cid:logo.png" width="120" height="40">', [related], "example.com"
     )
     assert 'width="120" height="40"' in html and "cid:logo.png" not in html
+
+
+def test_no_colour_is_forced_so_that_a_dark_theme_stays_readable():
+    html = _rendered_html()
+    assert not re.search(r"(?<![-a-z])color\s*:", html)
+    assert "background" not in html and "bgcolor" not in html

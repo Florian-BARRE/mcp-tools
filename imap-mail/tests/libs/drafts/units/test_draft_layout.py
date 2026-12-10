@@ -16,7 +16,7 @@ def test_the_document_holds_the_pieces_in_order_with_the_style():
     html = bodies.html
     assert html.startswith("<!DOCTYPE html>")
     assert "font-family:Arial, Helvetica, sans-serif;font-size:14px" in html
-    assert "color:#222222;" in html and 'width="680"' in html and "width:680px" in html
+    assert "color:" not in html and 'width="100%"' in html and "max-width:680px" in html
     assert html.index("corps") < html.index("Prénom Nom") < html.index("avant")
     assert bodies.text == "corps\n\n-- \nPrénom Nom\n\n> avant\n"
 

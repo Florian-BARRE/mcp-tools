@@ -2,6 +2,12 @@
 
 Released as tags `imap-mail/vX.Y.Z`.
 
+## 0.3.1
+
+- Drafts force no text, link or background colour, so they stay readable in a dark theme
+  (`IMAP_MAIL_LAYOUT_TEXT_COLOR` is empty by default); the layout takes the screen's width up to
+  `IMAP_MAIL_LAYOUT_MAX_WIDTH_PX`, so nothing is cut on a phone.
+
 ## 0.3.0
 
 - Drafts: `body` is Markdown. Titles, tables, sub-lists, code, rules and struck text are now formatted

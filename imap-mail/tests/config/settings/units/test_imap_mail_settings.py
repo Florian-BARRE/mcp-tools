@@ -43,7 +43,7 @@ def test_valid_environment_and_defaults(tmp_path: Path):
     assert (layout.font_family, layout.font_size_px, layout.text_color, layout.max_width_px) == (
         "Arial, Helvetica, sans-serif",
         14,
-        "#222222",
+        "",
         680,
     )
     assert settings.signature is None
