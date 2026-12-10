@@ -1,9 +1,9 @@
 # ====== Code Summary ======
 # DraftRenderer: turns a draft's content into its two bodies and the images its HTML shows: the
-# Markdown of its body rendered (or the client's checked html_body in the HTML part), the signature, the
-# quoted original, laid out by DraftLayout, every cid: rewritten to a fresh Content-ID. The checks
-# that need no mailbox (HTML refusal list, cid: references) run in `prepare`, before any
-# connection; `finish` adds what the mailbox gave (the original quoted).
+# Markdown of its body rendered (or the client's checked html_body in the HTML part), the
+# signature, the quoted original, laid out by DraftLayout, every cid: rewritten to a fresh
+# Content-ID. The checks that need no mailbox (HTML refusal list, cid: references) run in
+# `prepare`, before any connection; `finish` adds what the mailbox gave (the original quoted).
 
 # ====== Standard Library Imports ======
 from __future__ import annotations
