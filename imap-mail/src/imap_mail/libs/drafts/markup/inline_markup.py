@@ -21,6 +21,7 @@ _URL: Final[str] = r"(?:https?://|mailto:)(?:[^\s()<>\x00]|\([^\s()<>\x00]{0,200
 _ASIDE: Final[re.Pattern[str]] = re.compile(
     r"\\(?P<escaped>[*~`\[\]#|])|`(?P<code>[^`\n]+)`"
     rf"|!?\[(?P<label>[^\]\n]{{0,300}})\]\((?P<url>{_URL})\)|<(?P<auto>{_URL})>"
+    r"|(?P<br>(?i:<br\s*/?>))"
 )
 _PLACEHOLDER: Final[re.Pattern[str]] = re.compile("\x00(\\d+)\x00")
 _BOLD: Final[re.Pattern[str]] = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*")
@@ -79,7 +80,9 @@ class InlineMarkup:
         return _Aside(anchor, f"{said} ({url})" if said else url)
 
     @classmethod
-    def _set_aside(cls, line: str, links: bool = True) -> tuple[str, list[_Aside]]:
+    def _set_aside(
+        cls, line: str, links: bool = True, breaks: bool = False
+    ) -> tuple[str, list[_Aside]]:
         """The line with its escapes, code spans and links replaced, and what each replaced."""
         kept: list[_Aside] = []
 
@@ -90,6 +93,8 @@ class InlineMarkup:
             if code is not None:
                 span = f'<span style="{_CODE_STYLE}">{html.escape(code)}</span>'
                 return cls._keep(kept, _Aside(span, code))
+            if found["br"] is not None:
+                return cls._keep(kept, _Aside("<br>", " ")) if breaks else found[0]
             if not links:
                 return found[0]
             return cls._keep(kept, cls._link(found["label"] or "", found["url"] or found["auto"]))
@@ -100,13 +105,13 @@ class InlineMarkup:
     #   Public Methods
     # =======================
     @classmethod
-    def html(cls, line: str) -> str:
-        """The HTML of one line."""
-        line, kept = cls._set_aside(line)
+    def html(cls, line: str, breaks: bool = False) -> str:
+        """The HTML of one line; with `breaks`, a written <br> breaks it (a table cell)."""
+        line, kept = cls._set_aside(line, breaks=breaks)
         return cls._restore(cls._marked_html(line), kept, True)
 
     @classmethod
-    def text(cls, line: str) -> str:
-        """The plain text of one line."""
-        line, kept = cls._set_aside(line)
+    def text(cls, line: str, breaks: bool = False) -> str:
+        """The plain text of one line; with `breaks`, a written <br> is a space."""
+        line, kept = cls._set_aside(line, breaks=breaks)
         return cls._restore(cls._marked_text(line), kept, False)

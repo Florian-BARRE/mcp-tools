@@ -19,7 +19,7 @@ from .text_blocks import CodeBlock, Heading, Paragraph, Quote, Rule
 _FENCE: Final[re.Pattern[str]] = re.compile(r"^\s*(`{3,}|~{3,})[^`]*$")
 _HEADING: Final[re.Pattern[str]] = re.compile(r"^\s{0,3}(#{1,6})\s+(.*)$")
 _RULE: Final[re.Pattern[str]] = re.compile(r"^\s{0,3}([-*])(?:\s*\1){2,}\s*$")
-_ITEM: Final[re.Pattern[str]] = re.compile(r"^(\s*)(?:[-*]|(\d{1,3})[.)])\s+(.*)$")
+_ITEM: Final[re.Pattern[str]] = re.compile(r"^(\s*)(?:[-*]|\+(?!\s+\d)|(\d{1,3})[.)])\s+(.*)$")
 _QUOTE: Final[re.Pattern[str]] = re.compile(r"^\s*>\s?(.*)$")
 _SEPARATOR: Final[re.Pattern[str]] = re.compile(r":?-+:?")
 _PIPE: Final[re.Pattern[str]] = re.compile(r"(?<!\\)\|")
@@ -87,9 +87,9 @@ class BlockParser:
         if any(other.match(line) for other in (_QUOTE, _HEADING, _FENCE)):
             return False
         width = len(self._cells(line))
-        # A dash starting the first cell of a full row is its content, not a bullet.
+        # A dash starting the first of several cells is its content, not a bullet.
         if _ITEM.match(line):
-            return width == columns > 1
+            return columns > 1 and 1 < width <= columns
         return width <= _MAX_COLUMNS
 
     @staticmethod
@@ -109,14 +109,35 @@ class BlockParser:
         return CodeBlock(lines[start + 1 : end]), end + 1
 
     @staticmethod
-    def _list(lines: list[str], start: int) -> tuple[ListBlock, int]:
-        """The list starting at `start`: its items, sub-items and continuation lines."""
+    def _goes_on(lines: list[str], start: int, indents: list[int], ordered: bool) -> int | None:
+        """After blank lines, where the list goes on: at an indented line or an item of its kind."""
+        end = start
+        while end < len(lines) and not lines[end].strip():
+            end += 1
+        if end == len(lines) or _RULE.match(lines[end]):
+            return None
+        line = lines[end].expandtabs(4)
+        if len(line) - len(line.lstrip()) > indents[0]:
+            return end
+        found = _ITEM.match(line)
+        return end if found and (found.group(2) is not None) == ordered else None
+
+    @classmethod
+    def _list(cls, lines: list[str], start: int) -> tuple[ListBlock, int]:
+        """The list starting at `start`: its items, sub-items, continuation lines and code."""
         items: list[ListItem] = []
         indents: list[int] = []
         end = start
-        while end < len(lines) and lines[end].strip() and not _RULE.match(lines[end]):
+        while end < len(lines) and not _RULE.match(lines[end]):
             line = lines[end].expandtabs(4)
+            if not line.strip():
+                after = cls._goes_on(lines, end, indents, items[0].number is not None)
+                if after is None:
+                    break
+                end = after
+                continue
             indent = len(line) - len(line.lstrip())
+            fence = _FENCE.match(line)
             if found := _ITEM.match(line):
                 while indents and indent < indents[-1]:
                     indents.pop()
@@ -125,17 +146,25 @@ class BlockParser:
                 number = int(found.group(2)) if found.group(2) else None
                 depth = min(len(indents) - 1, _MAX_DEPTH)
                 items.append(ListItem(depth, number, [found.group(3)]))
-            elif indent > indents[0] and not _FENCE.match(line):
-                # It continues the deepest item indented less than it.
-                while indent <= indents[-1]:
-                    indents.pop()
-                depth = min(len(indents) - 1, _MAX_DEPTH)
-                if items[-1].depth == depth:
-                    items[-1].lines.append(line.strip())
-                else:
-                    items.append(ListItem(depth, None, [line.strip()], continuation=True))
-            else:
+                end += 1
+                continue
+            if indent <= indents[0]:
                 break
+            # It continues the deepest item indented less than it.
+            while indent <= indents[-1]:
+                indents.pop()
+            depth = min(len(indents) - 1, _MAX_DEPTH)
+            if fence:
+                code, end = cls._code(lines, end, fence.group(1))
+                code.lines = [
+                    row[min(indent, len(row) - len(row.lstrip())) :] for row in code.lines
+                ]
+                items.append(ListItem(depth, None, continuation=True, code=code))
+                continue
+            if items[-1].depth == depth and items[-1].code is None:
+                items[-1].lines.append(line.strip())
+            else:
+                items.append(ListItem(depth, None, [line.strip()], continuation=True))
             end += 1
         return ListBlock(items), end
 

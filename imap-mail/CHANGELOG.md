@@ -6,7 +6,8 @@ Released as tags `imap-mail/vX.Y.Z`.
 
 - Drafts: `body` is Markdown. Titles, tables, sub-lists, code, rules and struck text are now formatted
   (Outlook-safe inline styles) instead of reaching the mail as raw signs; a list item may continue on
-  indented lines; a numbered list keeps its first number. `*`, `+` and `-` all start a bullet.
+  indented lines and hold a code block; a numbered list keeps its first number. `-`, `*` and `+` start a
+  bullet (`+` followed by a digit stays text: a phone number).
 
 ## 0.2.0
 

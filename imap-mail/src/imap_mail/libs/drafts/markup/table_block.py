@@ -6,7 +6,6 @@
 # ====== Standard Library Imports ======
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from typing import Final
 
@@ -16,8 +15,6 @@ from .inline_markup import InlineMarkup
 from .markup_block import BLOCK_GAP_PX, MarkupBlock
 
 # ====== Constants ======
-# A line break written in a cell, or a code span, in which it is only text.
-_BREAK: Final[re.Pattern[str]] = re.compile(r"(`[^`]*`)|<br\s*/?>", re.IGNORECASE)
 _CELL_STYLE: Final[str] = "border:1px solid #cccccc;padding:5px 10px;vertical-align:top;"
 
 
@@ -38,23 +35,13 @@ class TableBlock(MarkupBlock):
     # =======================
     #   Private Methods
     # =======================
-    @staticmethod
-    def _parts(cell: str) -> list[str]:
-        """The lines of a cell."""
-        parts, start = [], 0
-        for found in _BREAK.finditer(cell):
-            if found.group(1) is None:
-                parts.append(cell[start : found.start()])
-                start = found.end()
-        return [*parts, cell[start:]]
-
     def _row_html(self, tag: str, cells: list[str], columns: int, style: DraftStyle) -> str:
         padded = cells + [""] * (columns - len(cells))
         rendered = []
         for column, cell in enumerate(padded):
             align = self.aligns[column] if column < len(self.aligns) else "left"
             extra = "background-color:#f2f2f2;font-weight:bold;" if tag == "th" else ""
-            content = "<br>".join(InlineMarkup.html(part) for part in self._parts(cell))
+            content = InlineMarkup.html(cell, breaks=True)
             rendered.append(
                 f'<{tag} align="{align}" style="{style.cell_style()}{_CELL_STYLE}'
                 f'text-align:{align};{extra}">{content or "&nbsp;"}</{tag}>'
@@ -76,6 +63,6 @@ class TableBlock(MarkupBlock):
 
     def text(self) -> str:
         return "\n".join(
-            " | ".join(InlineMarkup.text(" ".join(self._parts(cell))) for cell in row)
+            " | ".join(InlineMarkup.text(cell, breaks=True) for cell in row)
             for row in (self.header, *self.rows)
         )

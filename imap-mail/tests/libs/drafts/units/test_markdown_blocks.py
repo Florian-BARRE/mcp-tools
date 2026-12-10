@@ -48,10 +48,22 @@ def test_nested_lists_and_continued_items():
     assert body.text == "- un\n   suite\n   - deux\n      - trois\n- quatre"
 
 
-def test_a_numbered_list_keeps_its_start_and_its_bullets():
-    body = RENDER.render("1. un\n   - a\n2. deux\n\n3. trois")
-    assert 'start="3"' in body.html and body.html.count("<ol") == 2
-    assert body.text == "1. un\n   - a\n2. deux\n\n3. trois"
+def test_a_numbered_list_keeps_its_start_and_goes_on_after_a_blank_line():
+    body = RENDER.render("3. un\n   - a\n4. deux\n\n5. trois")
+    assert 'start="3"' in body.html and body.html.count("<ol") == 1
+    assert body.text == "3. un\n   - a\n4. deux\n5. trois"
+
+
+def test_a_sub_item_after_a_blank_line_stays_under_its_item():
+    body = RENDER.render("- Préparer\n\n  - Relire\n\n- Envoyer\n\nMerci")
+    assert body.html.count("<ul ") == 2 and "<li>Préparer<ul " in body.html
+    assert body.text == "- Préparer\n   - Relire\n- Envoyer\n\nMerci"
+
+
+def test_code_under_a_step_keeps_the_numbering():
+    body = RENDER.render("1. Déployer\n   ```sh\n   npm run build\n   ```\n1. Vérifier")
+    assert body.html.count("<ol ") == 1 and "npm&nbsp;run&nbsp;build</td>" in body.html
+    assert body.text == "1. Déployer\n   npm run build\n2. Vérifier"
 
 
 def test_code_is_shown_as_written():
@@ -139,3 +151,11 @@ def test_a_dash_cell_and_an_escaped_pipe_stay_in_the_table():
     assert body.html.count("<tr>") == 3 and "<ul" not in body.html
     command = RENDER.render("| Command |\n|---|\n| `cat file \\| sort` |")
     assert command.text == "Command\ncat file | sort" and "\\" not in command.html
+
+
+def test_a_short_row_with_a_dash_a_plus_bullet_and_bold_across_a_cell_break():
+    table = RENDER.render("A | B | C\n--|--|--\n- | En attente\nF | P | OK")
+    assert table.html.count("<tr>") == 3 and "<ul" not in table.html
+    assert RENDER.render("+ un\n+ deux").html.count("<li>") == 2
+    cell = RENDER.render("| Agences |\n|---|\n| **Paris<br>Lyon** |")
+    assert "<strong>Paris<br>Lyon</strong>" in cell.html and cell.text == "Agences\nParis Lyon"
