@@ -34,7 +34,8 @@ class LightMarkupRenderer:
     def render(self, body: str) -> RenderedBody:
         """The HTML fragment and the text of `body`."""
         blocks = self._parser.parse(body)
-        text = "".join(("\n\n" if block.after_blank else "\n") + block.text() for block in blocks)
-        return RenderedBody(
-            html="\n".join(block.html(self._style) for block in blocks), text=text.lstrip("\n")
+        text = "".join(
+            ("" if not index else "\n\n" if block.after_blank else "\n") + block.text()
+            for index, block in enumerate(blocks)
         )
+        return RenderedBody(html="\n".join(block.html(self._style) for block in blocks), text=text)

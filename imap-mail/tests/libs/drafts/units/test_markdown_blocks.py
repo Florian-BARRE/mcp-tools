@@ -75,3 +75,44 @@ def test_rules_struck_text_escapes_and_links():
 
 def test_a_null_character_never_breaks_the_rendering():
     assert RENDER.render("a\x000\x00b").text == "a0b"
+
+
+def test_nothing_applies_inside_an_address_and_no_link_holds_another():
+    body = RENDER.render("[a](https://example.com/`v`) [<https://x.example>](https://example.org)")
+    assert 'href="https://example.com/<' not in body.html
+    assert body.html.count("<a ") == body.html.count("</a>")
+    assert body.html.count("<a ") == 1 and 'href="https://example.org"' in body.html
+    stars = RENDER.render("[b](https://example.com/*a*)")
+    assert 'href="https://example.com/*a*"' in stars.html and "<em>" not in stars.html
+
+
+def test_a_very_deep_list_is_flattened_not_a_crash():
+    body = RENDER.render("\n".join(" " * depth + "- x" for depth in range(1100)))
+    assert body.html.count("<li>") == 1100 and body.html.count("<ul ") == 6
+
+
+def test_only_a_fence_alone_closes_code_and_its_blank_lines_stay():
+    body = RENDER.render("~~~\n\nfirst\n~~~ not the end\n~~~")
+    assert "not&nbsp;the&nbsp;end" in body.html
+    assert body.text == "\nfirst\n~~~ not the end"
+
+
+def test_a_line_after_a_sub_list_belongs_to_its_parent():
+    body = RENDER.render("- Parent\n  - Child\n  Closing")
+    assert "<li>Child</li></ul>Closing</li>" in body.html
+    assert body.text == "- Parent\n   - Child\n   Closing"
+
+
+def test_a_table_needs_a_separator_of_its_width_and_stops_at_another_block():
+    assert "<table" not in RENDER.render("A | B\n|---|").html
+    body = RENDER.render("A | B\n--|--\n> Alice | Sales")
+    assert body.html.count("<tr>") == 2 and "border-left" in body.html
+    assert "`<br>`" not in body.text
+    assert RENDER.render("| A |\n|---|\n| `<br>` |").text == "A\n<br>"
+
+
+def test_pasted_plain_text_keeps_its_signs():
+    body = "+ 33 1 23\n___\n>> prior\n\nC:\\work\\_old \\\\server\\share"
+    assert RENDER.render(body).text == (
+        "+ 33 1 23\n___\n> > prior\n\nC:\\work\\_old \\\\server\\share"
+    )

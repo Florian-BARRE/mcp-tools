@@ -25,11 +25,13 @@ class ListItem:
         depth (int): 0 for the list, 1 for a sub-list, and so on.
         number (int | None): Its number in a numbered list; None for a bullet.
         lines (list[str]): Its text, then the lines that continue it.
+        continuation (bool): The lines continue an item after its sub-list.
     """
 
     depth: int
     number: int | None
     lines: list[str] = field(default_factory=list)
+    continuation: bool = False
 
 
 @dataclass
@@ -52,9 +54,16 @@ class ListBlock(MarkupBlock):
                 break
             content = "<br>".join(InlineMarkup.html(line) for line in item.lines)
             position += 1
-            while position < len(self.items) and self.items[position].depth > item.depth:
-                nested, position = self._list_html(position)
-                content += nested
+            while position < len(self.items):
+                following = self.items[position]
+                if following.depth > item.depth:
+                    nested, position = self._list_html(position)
+                    content += nested
+                elif following.continuation and following.depth == item.depth:
+                    content += "<br>".join(InlineMarkup.html(line) for line in following.lines)
+                    position += 1
+                else:
+                    break
             parts.append(f"<li>{content}</li>")
         tag = "ol" if ordered else "ul"
         start = f' start="{first.number}"' if ordered and first.number != 1 else ""
@@ -79,13 +88,16 @@ class ListBlock(MarkupBlock):
         for item in self.items:
             for depth in [depth for depth in counters if depth > item.depth]:
                 del counters[depth]
+            indent = "   " * item.depth
+            if item.continuation:
+                lines.extend(f"{indent}   {InlineMarkup.text(line)}" for line in item.lines)
+                continue
             if item.number is None:
                 counters.pop(item.depth, None)
                 marker = "-"
             else:
                 counters[item.depth] = counters.get(item.depth, item.number - 1) + 1
                 marker = f"{counters[item.depth]}."
-            indent = "   " * item.depth
             first, *others = [InlineMarkup.text(line) for line in item.lines]
             lines.append(f"{indent}{marker} {first}")
             lines.extend(f"{indent}   {other}" for other in others)

@@ -17,14 +17,16 @@ from .text_blocks import CodeBlock, Heading, Paragraph, Quote, Rule
 
 # ====== Constants ======
 _FENCE: Final[re.Pattern[str]] = re.compile(r"^\s*(`{3,}|~{3,})[^`]*$")
-_HEADING: Final[re.Pattern[str]] = re.compile(r"^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$")
-_RULE: Final[re.Pattern[str]] = re.compile(r"^\s{0,3}([-*_])(?:\s*\1){2,}\s*$")
-_ITEM: Final[re.Pattern[str]] = re.compile(r"^(\s*)(?:[-*+]|(\d{1,3})[.)])\s+(.*)$")
-_QUOTE: Final[re.Pattern[str]] = re.compile(r"^\s*(?:>\s?)+(.*)$")
+_HEADING: Final[re.Pattern[str]] = re.compile(r"^\s{0,3}(#{1,6})\s+(.*)$")
+_RULE: Final[re.Pattern[str]] = re.compile(r"^\s{0,3}([-*])(?:\s*\1){2,}\s*$")
+_ITEM: Final[re.Pattern[str]] = re.compile(r"^(\s*)(?:[-*]|(\d{1,3})[.)])\s+(.*)$")
+_QUOTE: Final[re.Pattern[str]] = re.compile(r"^\s*>\s?(.*)$")
 _SEPARATOR: Final[re.Pattern[str]] = re.compile(r":?-+:?")
 _PIPE: Final[re.Pattern[str]] = re.compile(r"(?<!\\)\|")
 # A table wider than this is not one a mail shows: it stays text.
 _MAX_COLUMNS: Final[int] = 20
+# A list nested deeper is shown at this depth.
+_MAX_DEPTH: Final[int] = 5
 
 
 class BlockParser:
@@ -49,6 +51,15 @@ class BlockParser:
             return "center" if separator.startswith(":") else "right"
         return "left"
 
+    @staticmethod
+    def _title(raw: str) -> str:
+        """A heading's text without the closing signs Markdown allows."""
+        title = raw.rstrip()
+        bare = title.rstrip("#")
+        if bare != title and (not bare or bare[-1].isspace()):
+            return bare.rstrip()
+        return title
+
     def _table(self, lines: list[str], start: int) -> tuple[TableBlock, int] | None:
         """The table starting at `start` and the line after it, when one starts there."""
         if start + 1 >= len(lines) or not _PIPE.search(lines[start]):
@@ -57,22 +68,36 @@ class BlockParser:
             return None
         separators = self._cells(lines[start + 1])
         header = self._cells(lines[start])
+        if len(header) != len(separators) or len(header) > _MAX_COLUMNS:
+            return None
         if not all(_SEPARATOR.fullmatch(cell) for cell in separators):
             return None
         rows: list[list[str]] = []
         end = start + 2
-        while end < len(lines) and lines[end].strip() and _PIPE.search(lines[end]):
+        while end < len(lines) and self._is_row(lines[end]):
             rows.append(self._cells(lines[end]))
             end += 1
-        if max(len(row) for row in (header, *rows)) > _MAX_COLUMNS:
-            return None
         return TableBlock(header, [self._align(cell) for cell in separators], rows), end
 
+    def _is_row(self, line: str) -> bool:
+        """A line with a pipe that starts no other block and is not too wide."""
+        if not _PIPE.search(line):
+            return False
+        if any(other.match(line) for other in (_QUOTE, _HEADING, _FENCE, _ITEM)):
+            return False
+        return len(self._cells(line)) <= _MAX_COLUMNS
+
     @staticmethod
-    def _code(lines: list[str], start: int, fence: str) -> tuple[CodeBlock, int]:
+    def _closes(line: str, fence: str) -> bool:
+        """A closing fence is alone on its line."""
+        bare = line.strip()
+        return bare.startswith(fence) and not bare.strip(fence[0])
+
+    @classmethod
+    def _code(cls, lines: list[str], start: int, fence: str) -> tuple[CodeBlock, int]:
         """The code block opened at `start`; one never closed runs to the end."""
         end = start + 1
-        while end < len(lines) and not lines[end].strip().startswith(fence):
+        while end < len(lines) and not cls._closes(lines[end], fence):
             end += 1
         return CodeBlock(lines[start + 1 : end]), end + 1
 
@@ -84,16 +109,24 @@ class BlockParser:
         end = start
         while end < len(lines) and lines[end].strip() and not _RULE.match(lines[end]):
             line = lines[end].expandtabs(4)
+            indent = len(line) - len(line.lstrip())
             if found := _ITEM.match(line):
-                indent = len(found.group(1))
                 while indents and indent < indents[-1]:
                     indents.pop()
                 if not indents or indent > indents[-1]:
                     indents.append(indent)
                 number = int(found.group(2)) if found.group(2) else None
-                items.append(ListItem(len(indents) - 1, number, [found.group(3)]))
-            elif line[0].isspace() and not _FENCE.match(line):
-                items[-1].lines.append(line.strip())
+                depth = min(len(indents) - 1, _MAX_DEPTH)
+                items.append(ListItem(depth, number, [found.group(3)]))
+            elif indent > indents[0] and not _FENCE.match(line):
+                # It continues the deepest item indented less than it.
+                while indent <= indents[-1]:
+                    indents.pop()
+                depth = min(len(indents) - 1, _MAX_DEPTH)
+                if items[-1].depth == depth:
+                    items[-1].lines.append(line.strip())
+                else:
+                    items.append(ListItem(depth, None, [line.strip()], continuation=True))
             else:
                 break
             end += 1
@@ -105,7 +138,7 @@ class BlockParser:
         if fence := _FENCE.match(line):
             return self._code(lines, start, fence.group(1))
         if heading := _HEADING.match(line):
-            return Heading(len(heading.group(1)), heading.group(2)), start + 1
+            return Heading(len(heading.group(1)), self._title(heading.group(2))), start + 1
         if _RULE.match(line):
             return Rule(), start + 1
         if table := self._table(lines, start):
