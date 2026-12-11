@@ -192,9 +192,15 @@ class ImapSession(MailboxSession):
     # =======================
     #   Writing
     # =======================
+    def _announces_move(self) -> bool:
+        """Whether the server announces MOVE to this logged-in session. A server may list it only
+        after the login, which the list imaplib keeps from the connection never shows."""
+        _, data = self._box.client.capability()
+        return any(_MOVE in item.decode().upper().split() for item in data if item)
+
     def move(self, folder: str, uids: list[str], to_folder: str) -> dict[str, str] | None:
         """One UID MOVE; the new uids from COPYUID (read once: imaplib pops it)."""
-        if _MOVE not in self._box.client.capabilities:
+        if not self._announces_move():
             raise Refusal(MailboxCategory.MOVE_UNSUPPORTED)
         self._select(folder, readonly=False)
         flags = self._fetch.flags(uids)

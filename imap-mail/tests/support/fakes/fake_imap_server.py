@@ -57,6 +57,8 @@ class FakeImapServer:
         key (Path): Its key.
         folders (dict[str, FakeFolder]): The folders, by Unicode name.
         capabilities (tuple[str, ...]): What CAPABILITY announces.
+        capabilities_before_login (tuple[str, ...] | None): What CAPABILITY announces until a
+            login succeeds, as a server that lists more once authenticated (None: the same).
         stall (bool): Accept connections and never answer.
         accept_login (bool): Answer LOGIN with OK (else NO, with the password echoed back, as a
             careless server would).
@@ -72,6 +74,7 @@ class FakeImapServer:
         key: Path,
         folders: dict[str, FakeFolder],
         capabilities: tuple[str, ...] = ("IMAP4rev1", "MOVE", "UIDPLUS"),
+        capabilities_before_login: tuple[str, ...] | None = None,
         stall: bool = False,
         accept_login: bool = True,
         delimiter: bytes = b'"/"',
@@ -82,6 +85,8 @@ class FakeImapServer:
         self.commands: list[str] = []
         self.literals: list[bytes] = []
         self._capabilities = capabilities
+        self._capabilities_before_login = capabilities_before_login
+        self._logged_in = False
         self._stall = stall
         self._accept_login = accept_login
         self._delimiter = delimiter
@@ -145,6 +150,7 @@ class FakeImapServer:
     # =======================
     def _session(self, conn: ssl.SSLSocket) -> None:
         self._selected = None
+        self._logged_in = False
         conn.sendall(b"* OK fake IMAP ready\r\n")
         reader = conn.makefile("rb")
         while True:
@@ -180,11 +186,15 @@ class FakeImapServer:
         verb = tokens[0].upper() if tokens else b""
         send = conn.sendall
         if verb == b"CAPABILITY":
-            send(b"* CAPABILITY " + " ".join(self._capabilities).encode() + b"\r\n")
+            announced = self._capabilities
+            if not self._logged_in and self._capabilities_before_login is not None:
+                announced = self._capabilities_before_login
+            send(b"* CAPABILITY " + " ".join(announced).encode() + b"\r\n")
         elif verb == b"LOGIN":
             if not self._accept_login:
                 send(tag + b" NO [AUTHENTICATIONFAILED] bad password " + tokens[-1] + b"\r\n")
                 return True
+            self._logged_in = True
         elif verb == b"LOGOUT":
             send(b"* BYE\r\n" + tag + b" OK bye\r\n")
             return False
