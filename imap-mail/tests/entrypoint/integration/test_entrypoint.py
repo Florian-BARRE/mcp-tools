@@ -84,4 +84,4 @@ def test_version(capsys):
     with pytest.raises(SystemExit) as caught:
         main(["--version"])
     assert caught.value.code == 0
-    assert capsys.readouterr().out.startswith("imap-mail 0.3.1")
+    assert capsys.readouterr().out.startswith("imap-mail 0.3.2")

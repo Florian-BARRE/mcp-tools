@@ -2,6 +2,11 @@
 
 Released as tags `imap-mail/vX.Y.Z`.
 
+## 0.3.2
+
+- `move_messages` reads MOVE support after the login: a server that lists MOVE only to an authenticated
+  session is no longer refused with `move_unsupported`.
+
 ## 0.3.1
 
 - Drafts force no text, link or background colour, so they stay readable in a dark theme
