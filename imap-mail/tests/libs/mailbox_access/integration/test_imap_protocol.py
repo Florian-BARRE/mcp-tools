@@ -132,6 +132,20 @@ def test_a_server_without_move_is_refused_before_anything_is_selected(certificat
     assert "SELECT" not in verbs and "UID MOVE" not in verbs and not verbs & FORBIDDEN
 
 
+def test_move_announced_only_after_login_is_used(certificate):
+    cert, key = certificate
+    server = FakeImapServer(
+        cert,
+        key,
+        _folders(),
+        capabilities_before_login=("IMAP4rev1", "LITERAL+"),
+    )
+    with server.running():
+        answer = MessageMover(_mailbox(server, cert)).move("INBOX", ["1", "2"], CLIENTS)
+    assert answer["uid_map"] == {"1": "1", "2": "2"}
+    assert server.verbs().count("UID MOVE") == 1 and server.folders["INBOX"].messages == {}
+
+
 def test_folders_are_created_and_renamed_in_modified_utf7(certificate):
     cert, key = certificate
     server = FakeImapServer(cert, key, _folders())
