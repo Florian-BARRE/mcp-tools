@@ -22,7 +22,13 @@ class MailboxCategory(RefusalCategory):
     MESSAGE_TOO_LARGE = ("message_too_large", "this message is larger than this server reads")
     MOVE_UNSUPPORTED = (
         "move_unsupported",
-        "this mail server cannot move messages safely (no IMAP MOVE): nothing was moved",
+        "this mail server cannot move messages safely (no IMAP MOVE nor UIDPLUS): nothing was "
+        "moved",
+    )
+    MOVE_NOT_CONFIRMED = (
+        "move_not_confirmed",
+        "the messages were copied but the originals could not be removed or the copy not proved: "
+        "the originals stay in their folder, check both folders before trying again",
     )
     TOO_MANY_RESULTS = (
         "too_many_results",

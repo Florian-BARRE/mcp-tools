@@ -87,7 +87,7 @@ class MailboxSession(ABC):
     # =======================
     @abstractmethod
     def move(self, folder: str, uids: list[str], to_folder: str) -> dict[str, str] | None:
-        """Move messages with IMAP MOVE (never COPY then expunge).
+        """Move messages: IMAP MOVE when announced, else a proved COPY then UID EXPUNGE (UIDPLUS).
 
         Args:
             folder (str): Where they are.
@@ -98,8 +98,10 @@ class MailboxSession(ABC):
             dict[str, str] | None: Source uid → new uid, when the server says it.
 
         Raises:
-            Refusal: MOVE_UNSUPPORTED (nothing sent), FOLDER_NOT_FOUND, MESSAGE_NOT_FOUND (a uid
-                absent: nothing moved), DRAFT_PROTECTED (a message flagged \\Draft: nothing moved).
+            Refusal: MOVE_UNSUPPORTED (no MOVE nor UIDPLUS: nothing sent), MOVE_NOT_CONFIRMED (copy
+                not proved or originals not removed: they stay), FOLDER_NOT_FOUND,
+                MESSAGE_NOT_FOUND (a uid absent:
+                nothing moved), DRAFT_PROTECTED (a message flagged \\Draft: nothing moved).
         """
 
     @abstractmethod

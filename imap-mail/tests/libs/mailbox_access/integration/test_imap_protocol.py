@@ -2,10 +2,11 @@
 # The real IMAP stack (VerifiedImapOpener, imaplib, imap-tools, ImapSession) against the in-process
 # FakeImapServer over TLS, through the services the tools call: every read uses EXAMINE and
 # BODY.PEEK and leaves the read state alone; moving is one UID MOVE after a read-write SELECT and
-# returns the uid map; no STORE, EXPUNGE, DELETE or COPY is ever sent; a server without MOVE is
-# refused before anything is selected; accented folder names round-trip in modified UTF-7; a
-# stalled server or a refused login is MAILBOX_UNAVAILABLE without detail; a draft is appended;
-# drafts are neither moved nor renamed (no MOVE, RENAME or SELECT sent).
+# returns the uid map; no STORE, EXPUNGE, DELETE or COPY is ever sent when MOVE is announced; a
+# server with neither MOVE nor UIDPLUS is refused before anything is selected; accented folder
+# names round-trip in modified UTF-7; a stalled server or a refused login is MAILBOX_UNAVAILABLE
+# without detail; a draft is appended; drafts are neither moved nor renamed (no MOVE, RENAME or
+# SELECT sent).
 
 # ====== Standard Library Imports ======
 import ssl
@@ -124,7 +125,7 @@ def test_a_missing_uid_moves_nothing(certificate):
 
 def test_a_server_without_move_is_refused_before_anything_is_selected(certificate):
     cert, key = certificate
-    server = FakeImapServer(cert, key, _folders(), capabilities=("IMAP4rev1", "UIDPLUS"))
+    server = FakeImapServer(cert, key, _folders(), capabilities=("IMAP4rev1",))
     with server.running(), pytest.raises(Refusal) as caught:
         MessageMover(_mailbox(server, cert)).move("INBOX", ["1"], CLIENTS)
     assert caught.value.category is MailboxCategory.MOVE_UNSUPPORTED

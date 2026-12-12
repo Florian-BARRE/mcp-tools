@@ -55,10 +55,13 @@ selects read-write. A structure guard and the protocol tests enforce it (section
 **imap-tools (`>=1.16,<2`), not raw imaplib.** It gives the modified UTF-7 folder codec, FETCH parsing
 with `mark_seen=False` (`BODY.PEEK[]`), search criteria with quoting, bulk fetch and the announced size
 before the body. Raw imaplib would mean rewriting response parsing and the UTF-7 codec. Its destructive
-helpers (`delete`, `flag`, `move` with its COPY + EXPUNGE fallback, `folder.delete`) are never called:
-`move_messages` sends a single `UID MOVE` (RFC 6851) after checking the `MOVE` capability, and refuses a
-server without it (`move_unsupported`): emulating it with COPY, `\Deleted` and EXPUNGE would also erase
-any message already marked deleted in the folder.
+helpers (`delete`, `flag`, `move` with its COPY + EXPUNGE fallback, `folder.delete`) are never called.
+`move_messages` reads the capabilities after the login: with `MOVE` (RFC 6851: Gmail, Dovecot) it sends a
+single `UID MOVE`; without it but with `UIDPLUS` (RFC 4315: OVH) `ImapCopyExpunge` does `UID COPY`, checks
+that COPYUID maps every uid, then `UID STORE \Deleted` and `UID EXPUNGE` of those uids only (a plain
+EXPUNGE would also erase any message already marked deleted in the folder); with neither it is refused
+(`move_unsupported`). If the copy is not proved or the originals cannot be removed, they stay
+(`move_not_confirmed`).
 
 **Our own contract** (`libs/mailbox_access/`): `Mailbox.open()` gives a `MailboxSession` with exactly
 `folders`, `status`, `page`, `fetch`, `flagged`, `thread_headers`, `move`, `create_folder`, `rename`,
@@ -121,8 +124,9 @@ smoke image.
 
 - **Units** per class on the in-memory `SampleMailbox` and the `FakeImapBox` double of imap-tools.
 - **A fake IMAP server** (`tests/support/fakes/`, standard library, TLS with a throwaway certificate)
-  records every command: reads use EXAMINE and BODY.PEEK only; a move is a single `UID MOVE`; a server
-  without MOVE is refused with nothing sent; folder names round-trip in modified UTF-7; a stalled server
+  records every command: reads use EXAMINE and BODY.PEEK only; a move is a single `UID MOVE`, or on a server
+  without MOVE but with UIDPLUS a COPY then a UID EXPUNGE of the moved uids only; a server with neither
+  is refused with nothing sent; folder names round-trip in modified UTF-7; a stalled server
   times out; a refused login leaks nothing; a draft is appended with `\Draft \Seen`.
 - **Guards** (`tests/structure/`): no SMTP import, no destructive imap-tools call, no destructive IMAP
   command string; plus the layer, header and size guards.
@@ -132,6 +136,6 @@ smoke image.
 
 - Some clients flatten paragraph margins in a draft they reopen; the layout spaces paragraphs with
   margins in px, which Outlook keeps.
-- A server without MOVE cannot be sorted (`move_unsupported`); common servers (Dovecot, Gmail) have it.
+- A server with neither MOVE nor UIDPLUS cannot be sorted (`move_unsupported`).
 - `get_message` paging by characters is stable while the message exists (uids change only with
   `uidvalidity`).

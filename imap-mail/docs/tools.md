@@ -86,12 +86,13 @@ read), `message_too_large`, `no_attachment`, `unknown_index`, `no_free_name`, `b
 
 | Tool | Arguments | Answer | Refusals |
 |---|---|---|---|
-| `move_messages` | `folder`, `uids` (1 to 200 distinct), `to_folder` | `folder`, `uids`, `moved_to`, `uid_map` (source uid → new uid from COPYUID, null when the server does not give it) | `bad_uids`, `same_folder`, `special_folder` (a Trash, Junk or drafts target), `draft_protected` (the drafts folder as source, or a message flagged `\Draft`: nothing moves), `message_not_found` (one uid missing: nothing moves), `move_unsupported` (a server without IMAP MOVE) |
+| `move_messages` | `folder`, `uids` (1 to 200 distinct), `to_folder` | `folder`, `uids`, `moved_to`, `uid_map` (source uid → new uid from COPYUID, null when the server does not give it) | `bad_uids`, `same_folder`, `special_folder` (a Trash, Junk or drafts target), `draft_protected` (the drafts folder as source, or a message flagged `\Draft`: nothing moves), `message_not_found` (one uid missing: nothing moves), `move_unsupported` (a server with neither IMAP MOVE nor UIDPLUS), `move_not_confirmed` (the copy is not proved or the originals could not be removed: they stay) |
 | `create_folder` | `name` (full path with the delimiter) | `created`, `folder` | `empty_name`, `bad_folder_name` (control character, empty level, over 200 characters), `folder_exists` |
 | `rename_folder` | `folder`, `new_name` | `renamed`, `folder`, `new_name` | `empty_name`, `bad_folder_name`, `special_folder` (INBOX, folders with a special-use flag, the drafts folder, and any parent of one of them), `folder_exists` |
 
-A move is a single IMAP `UID MOVE`: the messages keep their content and flags, and moving them back
-undoes it. It is never emulated with COPY and EXPUNGE.
+A move is a single IMAP `UID MOVE` when the server announces MOVE: the messages keep their content and
+flags, and moving them back undoes it. On a server without MOVE but with UIDPLUS (OVH) it is a UID COPY
+whose COPYUID must prove every uid, then a UID EXPUNGE of those uids only: never a plain EXPUNGE.
 
 ## Drafts
 

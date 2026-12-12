@@ -14,7 +14,7 @@ expunges or flags a message, and reading never marks a message read.
 | `list_flagged` | the flagged messages of one folder or of all |
 | `list_attachments` | the attachments of one message (winmail.dat unpacked, forwarded .eml opened), no content |
 | `save_attachments` | writes them into `<drop_root>/<task>/<date> - <subject> - uid<uid>/`, never overwriting |
-| `move_messages` | moves messages with IMAP MOVE, giving their new uids |
+| `move_messages` | moves messages (IMAP MOVE, or a proved copy then removal on a server without it), giving their new uids |
 | `create_folder`, `rename_folder` | creates or renames a folder (never INBOX nor a special folder) |
 | `create_draft` | a draft (or a reply) in the drafts folder; files only from the task's `outbox/` and `drop/` |
 

@@ -2,6 +2,14 @@
 
 Released as tags `imap-mail/vX.Y.Z`.
 
+## 0.3.3
+
+- `move_messages` also works on a server without MOVE that announces UIDPLUS (OVH): UID COPY (the
+  server's COPYUID must prove every uid), then UID STORE `\Deleted` and UID EXPUNGE of those uids only.
+  A server that announces MOVE (Gmail, Dovecot) keeps its single `UID MOVE`; one with neither is still
+  refused (`move_unsupported`). New refusal `move_not_confirmed`: the copy is not proved or the originals
+  could not be removed; they stay in their folder.
+
 ## 0.3.2
 
 - `move_messages` reads MOVE support after the login: a server that lists MOVE only to an authenticated

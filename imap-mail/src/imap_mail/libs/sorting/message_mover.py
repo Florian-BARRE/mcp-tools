@@ -62,7 +62,8 @@ class MessageMover(LoggerClass):
         Raises:
             Refusal: BAD_UIDS, BAD_UID, SAME_FOLDER, FOLDER_NOT_FOUND, SPECIAL_FOLDER (a Trash,
                 Junk or drafts target), DRAFT_PROTECTED (the drafts folder as source, or a message
-                flagged \\Draft), MOVE_UNSUPPORTED, MESSAGE_NOT_FOUND, MAILBOX_UNAVAILABLE.
+                flagged \\Draft), MOVE_UNSUPPORTED, MOVE_NOT_CONFIRMED, MESSAGE_NOT_FOUND,
+                MAILBOX_UNAVAILABLE.
         """
         checked = self._uids(uids)
         if folder == to_folder:
