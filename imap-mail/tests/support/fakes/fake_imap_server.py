@@ -2,10 +2,11 @@
 # FakeImapServer: an in-process IMAP4rev1 server over TLS (one thread, one connection at a time)
 # serving in-memory folders, and recording every command it receives. It speaks the subset the
 # server uses (CAPABILITY, LOGIN, LIST, STATUS, EXAMINE, SELECT, UID SEARCH, UID FETCH, UID MOVE,
-# CREATE, RENAME, APPEND, LOGOUT, FETCH by sequence number, partial fetches) so the real imaplib /
-# imap-tools stack runs against it; any other command (STORE, EXPUNGE, DELETE, COPY...) is
-# recorded and refused, so a test can prove none is ever sent. `stall=True` greets nobody, to
-# test timeouts; `content_bytes` counts the message content sent, to prove reads are bounded.
+# UID COPY, UID STORE, UID EXPUNGE, CREATE, RENAME, APPEND, LOGOUT, FETCH by sequence number,
+# partial fetches) so the real imaplib / imap-tools stack runs against it; any other command
+# (a plain EXPUNGE, DELETE...) is recorded and refused, so a test can prove none is ever sent.
+# `stall=True` greets nobody, to test timeouts; `content_bytes` counts the message content sent,
+# to prove reads are bounded.
 # Test code only.
 
 # ====== Standard Library Imports ======
@@ -66,6 +67,9 @@ class FakeImapServer:
         unsolicited (bool): Interleave unsolicited FETCH (FLAGS) updates, as a server does when
             flags change meanwhile: one for each answered message, one with a UID, one extra.
         search_line_bytes (int): Pad every SEARCH answer to at least this length (0: none).
+        copyuid (bool): Give COPYUID in the tagged answer of UID COPY (False: a server
+            that does not).
+        fail_expunge (bool): Answer UID EXPUNGE with NO.
     """
 
     def __init__(
@@ -80,6 +84,8 @@ class FakeImapServer:
         delimiter: bytes = b'"/"',
         unsolicited: bool = False,
         search_line_bytes: int = 0,
+        copyuid: bool = True,
+        fail_expunge: bool = False,
     ) -> None:
         self.folders = folders
         self.commands: list[str] = []
@@ -92,6 +98,8 @@ class FakeImapServer:
         self._delimiter = delimiter
         self._unsolicited = unsolicited
         self._search_line_bytes = search_line_bytes
+        self._copyuid = copyuid
+        self._fail_expunge = fail_expunge
         self.content_bytes = 0
         self._selected: str | None = None
         self._context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -330,7 +338,41 @@ class FakeImapServer:
             sources = b",".join(b"%d" % s for s, _ in pairs)
             targets = b",".join(b"%d" % t for _, t in pairs)
             send(b"* OK [COPYUID 7 " + sources + b" " + targets + b"] moved\r\n")
+        elif verb == b"COPY":
+            return self._copy(send, tag, folder, tokens)
+        elif verb == b"STORE":
+            for uid in self._uids(tokens[1]):
+                if uid in folder.messages:
+                    flags = folder.messages[uid].flags
+                    flags.add("\\Deleted") if b"+FLAGS" in tokens[2].upper() else flags.discard(
+                        "\\Deleted"
+                    )
+        elif verb == b"EXPUNGE":
+            if self._fail_expunge:
+                return self._no(send, tag)
+            for uid in self._uids(tokens[1]):
+                if "\\Deleted" in getattr(folder.messages.get(uid), "flags", ()):
+                    del folder.messages[uid]
         else:
             return self._no(send, tag)
         send(tag + b" OK done\r\n")
+        return True
+
+    def _copy(self, send, tag: bytes, folder: FakeFolder, tokens: list[bytes]) -> bool:
+        target = self._folder(tokens[2])
+        uids = self._uids(tokens[1])
+        if target is None or not uids:
+            return self._no(send, tag)
+        pairs = []
+        for uid in uids:
+            new_uid = target.next_uid()
+            source = folder.messages[uid]
+            target.messages[new_uid] = FakeMessage(source.raw, set(source.flags))
+            pairs.append((uid, new_uid))
+        code = b""
+        if self._copyuid:
+            sources = b",".join(b"%d" % s for s, _ in pairs)
+            targets = b",".join(b"%d" % t for _, t in pairs)
+            code = b"[COPYUID 7 " + sources + b" " + targets + b"] "
+        send(tag + b" OK " + code + b"copied\r\n")
         return True

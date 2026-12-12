@@ -4,8 +4,10 @@
 # helpers (delete, flag, expunge, its own move with a COPY + EXPUNGE fallback, folder.delete) on
 # an imap-tools box (any attribute chain through a name ending in « box »: `self._box`, `box`,
 # `self._box.folder`); our own contract's `session.move` is not a box; no
-# IMAP STORE, EXPUNGE, DELETE or COPY command written as a string. Targets
-# good-faith mistakes; the protocol tests (FakeImapServer) prove what is actually sent.
+# IMAP STORE, EXPUNGE, DELETE or COPY command written as a string, except in ImapCopyExpunge,
+# the one unit that moves a message on a server without MOVE (UID COPY, then UID STORE and UID
+# EXPUNGE of the moved uids only). Targets good-faith mistakes; the protocol tests
+# (FakeImapServer) prove what is actually sent.
 
 # ====== Standard Library Imports ======
 import ast
@@ -14,6 +16,8 @@ from pathlib import Path
 PACKAGE = Path(__file__).resolve().parents[3] / "src" / "imap_mail"
 FORBIDDEN_MODULES = {"smtplib", "aiosmtplib"}
 FORBIDDEN_METHODS = {"delete", "flag", "expunge", "move", "copy", "store"}
+# The one unit allowed to write them: the move of a server without MOVE (OVH), proved by tests.
+COPY_EXPUNGE_UNIT = "libs/mailbox_access/imap_copy_expunge.py"
 FORBIDDEN_COMMANDS = {"STORE", "EXPUNGE", "DELETE", "COPY", "UID STORE", "UID EXPUNGE"}
 
 
@@ -71,7 +75,9 @@ def test_no_destructive_imap_command_is_written():
     for path, tree in _sources():
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                if node.value.strip().upper() in FORBIDDEN_COMMANDS:
+                if node.value.strip().upper() in FORBIDDEN_COMMANDS and (
+                    path.relative_to(PACKAGE).as_posix() != COPY_EXPUNGE_UNIT
+                ):
                     found.append(f"{path.relative_to(PACKAGE)}:{node.lineno}")
     assert found == []
 

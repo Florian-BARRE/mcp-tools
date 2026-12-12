@@ -5,10 +5,10 @@
 # numbers (no search over the folder), a search keeps at most MAX_SEARCH_RESULTS uids, rows read
 # only their header fields as a partial fetch, a message's announced size is checked and its body
 # read as a partial fetch in the same selection, LIST keeps at most MAX_FOLDERS folders. Moving
-# is one `UID MOVE` (RFC 6851) after checking the server announces MOVE, every uid exists and none
-# is a draft: imap-tools' own move, which falls back to COPY, \Deleted and EXPUNGE, is never
-# called. An unknown folder becomes FOLDER_NOT_FOUND; every other IMAP failure is left to
-# ImapMailbox, which maps it.
+# is one `UID MOVE` (RFC 6851) when the server announces MOVE (Gmail, Dovecot); a server without it
+# but with UIDPLUS (OVH) gets ImapCopyExpunge; one with neither is refused with nothing sent. Every
+# uid must exist and none be a draft first. imap-tools' own move is never called. An unknown
+# folder becomes FOLDER_NOT_FOUND; every other IMAP failure is left to ImapMailbox, which maps it.
 
 # ====== Standard Library Imports ======
 from __future__ import annotations
@@ -25,6 +25,7 @@ from mcp_server_base import Refusal
 # ====== Local Project Imports ======
 from .folder_info import FolderInfo
 from .folder_status import FolderStatus
+from .imap_copy_expunge import ImapCopyExpunge
 from .imap_copy_uid import ImapCopyUid
 from .imap_criteria import ImapCriteria
 from .imap_fetch import ImapFetch
@@ -40,6 +41,7 @@ from .raw_message import RawMessage
 _APPENDUID: Final[re.Pattern[bytes]] = re.compile(rb"APPENDUID \d+ (\d+)")
 _STATUS_ITEMS: Final[tuple[str, ...]] = ("MESSAGES", "UNSEEN", "UIDNEXT", "UIDVALIDITY")
 _MOVE: Final[str] = "MOVE"
+_UIDPLUS: Final[str] = "UIDPLUS"
 _DRAFT: Final[str] = "\\draft"
 # imap-tools gives this delimiter to a server without hierarchy (LIST answers NIL).
 _NO_DELIMITER: Final[str] = "NIL"
@@ -192,15 +194,16 @@ class ImapSession(MailboxSession):
     # =======================
     #   Writing
     # =======================
-    def _announces_move(self) -> bool:
-        """Whether the server announces MOVE to this logged-in session. A server may list it only
-        after the login, which the list imaplib keeps from the connection never shows."""
+    def _announced(self) -> set[str]:
+        """What the server announces to this logged-in session. A server may list more only after
+        the login, which the list imaplib keeps from the connection never shows."""
         _, data = self._box.client.capability()
-        return any(_MOVE in item.decode().upper().split() for item in data if item)
+        return {word for item in data if item for word in item.decode().upper().split()}
 
     def move(self, folder: str, uids: list[str], to_folder: str) -> dict[str, str] | None:
-        """One UID MOVE; the new uids from COPYUID (read once: imaplib pops it)."""
-        if not self._announces_move():
+        """MOVE when announced, else COPY then UID EXPUNGE (UIDPLUS); the new uids from COPYUID."""
+        announced = self._announced()
+        if _MOVE not in announced and _UIDPLUS not in announced:
             raise Refusal(MailboxCategory.MOVE_UNSUPPORTED)
         self._select(folder, readonly=False)
         flags = self._fetch.flags(uids)
@@ -208,9 +211,12 @@ class ImapSession(MailboxSession):
             raise Refusal(MailboxCategory.MESSAGE_NOT_FOUND)
         if any(_DRAFT in found for found in flags.values()):
             raise Refusal(MailboxCategory.DRAFT_PROTECTED)
-        result = self._box.client.uid(_MOVE, ",".join(uids), encode_folder(to_folder))
+        client = self._box.client
+        if _MOVE not in announced:
+            return ImapCopyExpunge(client).run(uids, encode_folder(to_folder))
+        result = client.uid(_MOVE, ",".join(uids), encode_folder(to_folder))
         check_command_status(result, MailboxMoveError)
-        return ImapCopyUid.parse(self._box.client.response("COPYUID")[1])
+        return ImapCopyUid.parse(client.response("COPYUID")[1])
 
     def create_folder(self, name: str) -> None:
         """Create a folder."""

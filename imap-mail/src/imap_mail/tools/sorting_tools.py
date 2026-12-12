@@ -60,11 +60,14 @@ class SortingTools(ToolSet):
         tools = (
             (
                 self.move_messages,
-                "Move messages (1 to 200 uids of `folder`) into another existing folder with "
-                "IMAP MOVE: the messages keep their content and flags; moving back undoes it. "
-                "Nothing moves if one uid is missing. Refused into Trash or Junk, and on a server "
-                "without MOVE (move_unsupported). uid_map gives each message's new uid in the "
-                "target when the server says it, null otherwise: keep it in your report.",
+                "Move messages (1 to 200 uids of `folder`) into another existing folder "
+                "(IMAP MOVE, or on a server without it a proved copy then removal of those uids "
+                "only): the messages keep their content and flags; moving back undoes it. Nothing "
+                "moves if one uid is missing. Refused into Trash or Junk, on a server with neither "
+                "MOVE nor UIDPLUS (move_unsupported), and when a copy cannot be proved or the "
+                "originals removed (move_not_confirmed: they stay). uid_map gives each "
+                "message's new uid in the target when the server says it, null otherwise: keep "
+                "it in your report.",
             ),
             (
                 self.create_folder,
